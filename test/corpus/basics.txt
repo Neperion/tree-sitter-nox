@@ -1,0 +1,283 @@
+========================================
+Postfix and binary stars
+========================================
+
+n := a * (b + c) * d&.e;
+g*(1);
+x := p*.y * q* + r**;
+
+----------------------------------------
+
+(source_file
+  (declaration
+    (identifier)
+    (binary_expression
+      (binary_expression
+        (identifier)
+        (parenthesized_expression
+          (binary_expression
+            (identifier)
+            (identifier))))
+      (member_expression
+        (address_of
+          (identifier))
+        (identifier))))
+  (expression_statement
+    (call_expression
+      (dereference
+        (identifier))
+      (arguments
+        (integer))))
+  (declaration
+    (identifier)
+    (binary_expression
+      (binary_expression
+        (member_expression
+          (dereference
+            (identifier))
+          (identifier))
+        (dereference
+          (identifier)))
+      (dereference
+        (dereference
+          (identifier))))))
+
+========================================
+Declarations
+========================================
+
+std := import("std.nox");
+static.thread count: u32 = 0;
+extern "kernel32" Sleep: proc.callconv(.winapi)(ms: u32);
+P.len2 := proc(this: *Self) -> i32 { return this*.x; };
+T := struct.packed { x: u8, y: u8 = 0 };
+
+----------------------------------------
+
+(source_file
+  (declaration
+    (identifier)
+    (call_expression
+      (identifier)
+      (arguments
+        (string
+          (string_content)))))
+  (declaration
+    (identifier)
+    (identifier)
+    (integer))
+  (declaration
+    (library_name)
+    (identifier)
+    (proc_literal
+      (modifier)
+      (enum_literal
+        (identifier))
+      (parameters
+        (parameter
+          (identifier)
+          (identifier)))))
+  (declaration
+    (member_expression
+      (identifier)
+      (identifier))
+    (proc_literal
+      (parameters
+        (parameter
+          (identifier)
+          (pointer_type
+            (identifier))))
+      (identifier)
+      (block
+        (expression_statement
+          (return_statement
+            (member_expression
+              (dereference
+                (identifier))
+              (identifier)))))))
+  (declaration
+    (identifier)
+    (struct_type
+      (modifier)
+      (field_declaration
+        (identifier)
+        (identifier))
+      (field_declaration
+        (identifier)
+        (identifier)
+        (integer)))))
+
+========================================
+Control flow
+========================================
+
+main := proc() {
+    for x: in xs, i: in 0.. { _ = x * i; }
+    while it.next() => v: { total += v; }
+    switch k { .a, .b => v: do { return; } else { } }
+    @outer while true { break @outer; }
+    v := a? orelse return null;
+};
+
+----------------------------------------
+
+(source_file
+  (declaration
+    (identifier)
+    (proc_literal
+      (parameters)
+      (block
+        (for_statement
+          (for_item
+            (identifier)
+            (identifier))
+          (for_item
+            (identifier)
+            (range_expression
+              (integer)))
+          (block
+            (assignment
+              (identifier)
+              (binary_expression
+                (identifier)
+                (identifier)))))
+        (while_statement
+          (bind_expression
+            (call_expression
+              (member_expression
+                (identifier)
+                (identifier))
+              (arguments))
+            (capture
+              (identifier)))
+          (block
+            (assignment
+              (identifier)
+              (identifier))))
+        (switch_statement
+          (identifier)
+          (switch_prong
+            (enum_literal
+              (identifier))
+            (bind_expression
+              (enum_literal
+                (identifier))
+              (capture
+                (identifier)))
+            (block
+              (expression_statement
+                (return_statement))))
+          (switch_prong
+            (block)))
+        (labeled_statement
+          (label)
+          (while_statement
+            (boolean)
+            (block
+              (expression_statement
+                (break_statement
+                  (label))))))
+        (declaration
+          (identifier)
+          (orelse_expression
+            (unwrap_expression
+              (identifier))
+            (return_statement
+              (null))))))))
+
+========================================
+Format strings
+========================================
+
+s := f"a {p*.x#x} b {n = } \{ c }";
+
+----------------------------------------
+
+(source_file
+  (declaration
+    (identifier)
+    (format_string
+      (string_content)
+      (interpolation
+        (member_expression
+          (dereference
+            (identifier))
+          (identifier))
+        (format_spec))
+      (string_content)
+      (interpolation
+        (identifier))
+      (string_content)
+      (escape_sequence)
+      (string_content))))
+
+========================================
+Types
+========================================
+
+f: proc(a: [*]u8, b: ?*mut [4]i32, ..) -> []*str;
+parts: [3]*[]u8 = [a&, b&[..], c&];
+
+----------------------------------------
+
+(source_file
+  (declaration
+    (identifier)
+    (proc_literal
+      (parameters
+        (parameter
+          (identifier)
+          (many_pointer_type
+            (identifier)))
+        (parameter
+          (identifier)
+          (optional_type
+            (pointer_type
+              (array_type
+                (integer)
+                (identifier)))))
+        (variadic))
+      (slice_type
+        (pointer_type
+          (identifier)))))
+  (declaration
+    (identifier)
+    (array_type
+      (integer)
+      (pointer_type
+        (slice_type
+          (identifier))))
+    (array_literal
+      (address_of
+        (identifier))
+      (index_expression
+        (address_of
+          (identifier))
+        (range_expression))
+      (address_of
+        (identifier)))))
+
+========================================
+Register types
+========================================
+
+SR := struct.packed.ones_clear(0x3) { done: bool, error: bool, level: u6 };
+
+----------------------------------------
+
+(source_file
+  (declaration
+    (identifier)
+    (struct_type
+      (modifier)
+      (modifier)
+      (integer)
+      (field_declaration
+        (identifier)
+        (identifier))
+      (field_declaration
+        (identifier)
+        (identifier))
+      (field_declaration
+        (identifier)
+        (identifier)))))

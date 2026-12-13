@@ -1,0 +1,20 @@
+{
+  "grammars": [
+    {
+      "name": "nox",
+      "camelcase": "Nox",
+      "scope": "source.nox",
+      "path": ".",
+      "file-types": ["nox"],
+      "highlights": "queries/highlights.scm",
+      "injection-regex": "^nox$"
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "Nox grammar for tree-sitter",
+    "links": {"repository": "https://github.com/Neperion/tree-sitter-nox"}
+  },
+  "bindings": {"c": true, "go": false, "node": false, "python": false, "rust": false, "swift": false}
+}

@@ -1,0 +1,9 @@
+src/*
+!src/scanner.c
+node_modules/
+build/
+*.so
+*.dylib
+*.dll
+*.wasm
+__pycache__/
