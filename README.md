@@ -21,7 +21,7 @@ tree-sitter generate
 tree-sitter test
 ```
 
-`python tools/tree_sitter_check.py PATH/TO/nox` parses every `.nox` file
+`nox run tools/check.nox -- PATH/TO/nox` parses every `.nox` file
 of a checkout of [the Nox repository](https://github.com/Neperion/nox)
 with it and lists those that have syntax errors (the files of
 `tests/errors` and the like, wrong on purpose, are left out). Run it

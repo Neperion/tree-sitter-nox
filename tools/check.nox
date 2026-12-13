@@ -1,0 +1,144 @@
+// Parses every .nox file of a checkout of the Nox repository with this
+// tree-sitter grammar and lists the files with syntax errors.
+//
+//   nox run tools/check.nox -- PATH/TO/nox [--all]
+//
+// Needs the tree-sitter CLI on the PATH and the parser generated
+// (`tree-sitter generate` in this repository). Files that are wrong on
+// purpose (tests/errors, tests/warnings, tests/panics, tests/ide/syntax.nox)
+// are left out unless --all is given.
+std := import("std.nox");
+using std.prelude;
+builtin := import("builtin");
+fs := std.fs;
+os := std.os;
+process := std.process;
+
+WRONG_ON_PURPOSE := ["tests/errors/"&, "tests/warnings/"&, "tests/panics/"&, "tests/ide/syntax.nox"&];
+
+name_less := proc(x: *str, y: *str) -> bool {
+    return x.order(y) == .less;
+};
+
+// The folder of this repository: one up from this file's.
+grammar_dir := proc(a: Allocator, cwd: *str) -> Result(Error, *str) {
+    location := builtin.caller_location()&;
+    file := location[0..(location.index_of(".nox:"&)? orelse location.len)];
+    cut := file.len;
+    up := 0;
+    while cut > 0 and up < 2 {
+        cut -= 1;
+        if file[cut]* == '/' or file[cut]* == '\\' {
+            up += 1;
+        }
+    }
+    dir := file[0..cut] if up == 2 else (""& if up == 1 else ".."&);
+    if std.path.is_absolute(dir) {
+        return dir;
+    }
+    if dir.len == 0 {
+        return cwd;
+    }
+    return try f"{cwd}/{dir}".allocate(a);
+};
+
+main := proc() -> Result(Error) {
+    arena := std.heap.ArenaAllocator.new(std.heap.allocator);
+    defer arena mut&.drop();
+    a := arena mut&.allocator();
+    s := std.Stream.blocking();
+    all := false;
+    paths: List(*str) = .{ };
+    for arg: in os.args()[1..] {
+        if arg*.eq("--all"&) {
+            all = true;
+        } else {
+            try paths mut&.append(a, arg*);
+        }
+    }
+    if paths.elems.len != 1 or !fs.exists(s, try f"{paths.elems[0]*}/compiler".allocate(a)) {
+        println("usage: nox run tools/check.nox -- PATH/TO/nox [--all]");
+        os.exit(2);
+    }
+    cwd_buffer: [os.path_max + 1]u8 = undefined;
+    cwd := try a.dupe(try os.current_dir(cwd_buffer mut&));
+    given := paths.elems[0]*;
+    root := given if std.path.is_absolute(given) else try f"{cwd}/{given}".allocate(a);
+    found := try process.find_program(s, a, "tree-sitter"&);
+    if found == null {
+        println("tree-sitter is not on the PATH (npm install -g tree-sitter-cli)");
+        os.exit(2);
+    }
+    cli: *str = found?;
+    files: List(*str) = .{ };
+    for top: in ["lib"&, "compiler"&, "examples"&, "tests"&, "playground"&] {
+        walker := fs.walk(s, a, try f"{root}/{top}".allocate(a));
+        if walker == .err {
+            continue;
+        }
+        w := walker.ok;
+        defer w mut&.drop(s);
+        while (try w mut&.next(s))? => entry: {
+            if entry.kind != .file or !entry.name.ends_with(".nox"&) {
+                continue;
+            }
+            rel := entry.path[root.len + 1..];
+            wrong := false;
+            for prefix: in WRONG_ON_PURPOSE {
+                wrong = wrong or replace_backslashes(a, rel).starts_with(prefix);
+            }
+            if all or !wrong {
+                try files mut&.append(a, try a.dupe(entry.path));
+            }
+        }
+    }
+    std.sort.sort_by(files.elems, name_less);
+    argv: List(*str) = .{ };
+    try argv mut&.extend(a, [cli, "parse"&, "--quiet"&, "--stat"&]&);
+    try argv mut&.extend(a, files.elems);
+    r := try process.run(s, a, argv.elems, .{ .cwd = try grammar_dir(a, cwd) });
+    bad := 0;
+    rest: *str = r.stdout;
+    while rest.len > 0 {
+        end := rest.index_of("\n"&)? orelse rest.len;
+        line := rest[0..end];
+        rest = rest[(end + 1 if end < rest.len else end)..];
+        // `PATH  Parse: ... (ERROR [row, column] - ...)` or `(MISSING x [row, column] ...)`
+        space := line.index_of(" "&)? orelse continue;
+        if line.index_of("Parse:"&) == null {
+            continue;
+        }
+        kind := line.index_of("(ERROR ["&);
+        missing := line.index_of("(MISSING"&);
+        if kind == null and missing == null {
+            continue;
+        }
+        at := kind? if kind != null else missing?;
+        open := line[at..].index_of("["&)? orelse continue;
+        close := line[at + open..].index_of("]"&)? orelse continue;
+        what := line[at + 1..at + open - 1];
+        place := line[at + open + 1..at + open + close];
+        comma := place.index_of(", "&)? orelse continue;
+        row := (u64.parse(place[0..comma])).ok orelse continue;
+        column := (u64.parse(place[comma + 2..])).ok orelse continue;
+        path := line[0..space];
+        shown := path[root.len + 1..] if path.starts_with(root) and path.len > root.len else path;
+        println(f"{shown}:{row + 1}:{column + 1}: {what}");
+        bad += 1;
+    }
+    println(f"{files.elems.len - bad} of {files.elems.len} files parse without errors");
+    if bad > 0 {
+        os.exit(1);
+    }
+    return .ok;
+};
+
+replace_backslashes := proc(a: Allocator, path: *str) -> *str {
+    out := a.dupe(path).ok orelse return path;
+    for ch: in out {
+        if ch* == '\\' {
+            ch* = '/';
+        }
+    }
+    return out;
+};
