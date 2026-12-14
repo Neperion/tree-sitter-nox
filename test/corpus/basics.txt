@@ -281,3 +281,74 @@ SR := struct.packed.ones_clear(0x3) { done: bool, error: bool, level: u6 };
       (field_declaration
         (identifier)
         (identifier)))))
+
+================================================================================
+Quoted names, with-while and suspending imports
+================================================================================
+
+length := proc(@"str": *str, @"int": usize) -> usize {
+    for @"bool": in 0..2 {}
+    with words := text.split(" "&) while words mut&.next()? => w: {}
+    return 0;
+};
+extern "page" later: proc.suspending(n: u32) -> u32;
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (declaration
+    (identifier)
+    (proc_literal
+      (parameters
+        (parameter
+          (quoted_identifier)
+          (pointer_type
+            (identifier)))
+        (parameter
+          (quoted_identifier)
+          (identifier)))
+      (identifier)
+      (block
+        (for_statement
+          (for_item
+            (quoted_identifier)
+            (range_expression
+              (integer)
+              (integer)))
+          (block))
+        (with_statement
+          (declaration
+            (identifier)
+            (call_expression
+              (member_expression
+                (identifier)
+                (identifier))
+              (arguments
+                (address_of
+                  (string
+                    (string_content))))))
+          (while_statement
+            (bind_expression
+              (unwrap_expression
+                (call_expression
+                  (member_expression
+                    (address_of
+                      (identifier))
+                    (identifier))
+                  (arguments)))
+              (capture
+                (identifier)))
+            (block)))
+        (expression_statement
+          (return_statement
+            (integer))))))
+  (declaration
+    (library_name)
+    (identifier)
+    (proc_literal
+      (modifier)
+      (parameters
+        (parameter
+          (identifier)
+          (identifier)))
+      (identifier))))

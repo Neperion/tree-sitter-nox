@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  grammar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Neperion/nox
+          path: nox
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g tree-sitter-cli
+      - run: tree-sitter generate
+      - run: tree-sitter test
+      # every .nox file of the compiler's repository, except those wrong on purpose
+      - name: Parse the Nox repository
+        run: |
+          find nox -name '*.nox' \
+            -not -path 'nox/tests/errors/*' -not -path 'nox/tests/warnings/*' \
+            -not -path 'nox/tests/panics/*' -not -path 'nox/tests/ide/syntax.nox' > files.txt
+          echo "$(wc -l < files.txt) files"
+          tree-sitter parse --paths files.txt -q

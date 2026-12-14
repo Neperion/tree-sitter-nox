@@ -144,7 +144,7 @@ module.exports = grammar({
     for_statement: $ => seq('for', commaSep1($, $.for_item), field('body', $.block)),
 
     for_item: $ => seq(
-      field('capture', choice($.capture_tuple, seq($.identifier, optional(seq(':', optional($._type)))))),
+      field('capture', choice($.capture_tuple, seq(choice($.identifier, $.quoted_identifier), optional(seq(':', optional($._type)))))),
       'in', field('iterable', $._expression),
       optional(seq('by', field('step', $._expression))),
     ),
@@ -163,7 +163,7 @@ module.exports = grammar({
 
     with_statement: $ => prec.right(seq('with',
       commaSep1($, choice(seq('using', $._expression), $.declaration, $._expression)),
-      choice($.block, $._simple_statement))),
+      choice($._block_statement, $._simple_statement))),
 
     // ------------------------------------------------------------ expressions
     _expression: $ => choice(
@@ -312,7 +312,7 @@ module.exports = grammar({
     proc_literal: $ => prec.right(seq(
       'proc',
       repeat(seq('.', choice(
-        alias(choice('inline', 'noinline'), $.modifier),
+        alias(choice('inline', 'noinline', 'suspending'), $.modifier),
         seq(alias(choice('callconv', 'linksection'), $.modifier), '(', $._expression, ')')))),
       field('parameters', $.parameters),
       optional(choice(
@@ -324,7 +324,7 @@ module.exports = grammar({
     parameters: $ => seq('(', commaSep(choice($.parameter, alias('..', $.variadic))), ')'),
 
     parameter: $ => choice(
-      seq(optional('noalias'), field('name', $.identifier), ':', optional(field('type', $._type)),
+      seq(optional('noalias'), field('name', choice($.identifier, $.quoted_identifier)), ':', optional(field('type', $._type)),
         optional(seq('=', field('default', $._expression)))),
       field('type', $._type),
     ),
