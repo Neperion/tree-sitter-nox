@@ -109,6 +109,7 @@ module.exports = grammar({
       repeat(choice(
         seq('extern', optional(field('library', $.library_name))),
         'static', alias(token(prec(1, /static\.thread/)), 'static.thread'),
+        alias(token(prec(1, /static\.group/)), 'static.group'),
         'noalias')),
       field('name', $._postfix),
       ':',
@@ -149,7 +150,7 @@ module.exports = grammar({
       optional(seq('by', field('step', $._expression))),
     ),
 
-    capture_tuple: $ => seq('(', commaSep(choice($.capture_tuple, seq($.identifier, optional(':')))), ')'),
+    capture_tuple: $ => seq('(', commaSep(choice($.capture_tuple, seq($.identifier, optional(seq(':', optional($._type)))))), ')'),
 
     switch_statement: $ => seq('switch', field('value', $._expression), '{', repeat($.switch_prong), '}'),
 
@@ -312,7 +313,8 @@ module.exports = grammar({
     proc_literal: $ => prec.right(seq(
       'proc',
       repeat(seq('.', choice(
-        alias(choice('inline', 'noinline', 'suspending'), $.modifier),
+        alias(choice('inline', 'noinline', 'suspending', 'vertex', 'fragment'), $.modifier),
+        seq(alias('kernel', $.modifier), '(', commaSep($._expression), ')'),       // the workgroup's size
         seq(alias(choice('callconv', 'linksection'), $.modifier), '(', $._expression, ')')))),
       field('parameters', $.parameters),
       optional(choice(
@@ -340,8 +342,10 @@ module.exports = grammar({
 
     field_declaration: $ => seq(optional('using'), field('name', $._field_name), ':', field('type', $._type),
       optional(seq('=', field('default', $._expression)))),
-    variant_declaration: $ => seq(field('name', $._field_name), optional(seq(':', optional(field('type', $._type)))),
-      optional(seq('=', field('value', $._expression)))),
+    variant_declaration: $ => choice(
+      seq(field('name', $._field_name), optional(seq(':', optional(field('type', $._type)))),
+        optional(seq('=', field('value', $._expression)))),
+      seq('using', field('name', $._field_name), ':', field('type', $._type))),        // (of a `union.raw`)
     _field_name: $ => choice($.identifier, $.quoted_identifier),
 
     namespace_literal: $ => prec(1, seq('namespace', '{', optional($._statements), '}')),

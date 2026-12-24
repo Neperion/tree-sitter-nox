@@ -352,3 +352,111 @@ extern "page" later: proc.suspending(n: u32) -> u32;
           (identifier)
           (identifier)))
       (identifier))))
+
+================================================================================
+Fields of a raw union reached without its name
+================================================================================
+
+Large := union.raw { using parts: Halves, using @"type": struct { low: u32 }, whole: u64 };
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (declaration
+    (identifier)
+    (union_type
+      (modifier)
+      (variant_declaration
+        (identifier)
+        (identifier))
+      (variant_declaration
+        (quoted_identifier)
+        (struct_type
+          (field_declaration
+            (identifier)
+            (identifier))))
+      (variant_declaration
+        (identifier)
+        (identifier)))))
+
+================================================================================
+GPU procedures and memory
+================================================================================
+
+static.group tile: [32]i32;
+double := proc.kernel(8, 4)(data: *mut []u32) { };
+place := proc.vertex(quad: Quad) -> Corner { };
+shade := proc.fragment(c: Corner) -> Color { };
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (declaration
+    (identifier)
+    (array_type
+      (integer)
+      (identifier)))
+  (declaration
+    (identifier)
+    (proc_literal
+      (modifier)
+      (integer)
+      (integer)
+      (parameters
+        (parameter
+          (identifier)
+          (pointer_type
+            (slice_type
+              (identifier)))))
+      (block)))
+  (declaration
+    (identifier)
+    (proc_literal
+      (modifier)
+      (parameters
+        (parameter
+          (identifier)
+          (identifier)))
+      (identifier)
+      (block)))
+  (declaration
+    (identifier)
+    (proc_literal
+      (modifier)
+      (parameters
+        (parameter
+          (identifier)
+          (identifier)))
+      (identifier)
+      (block))))
+
+================================================================================
+Types of names in a for loop's tuple
+================================================================================
+
+f := proc() {
+    for (g: i32, (h:, k: *u8), l) in pairs { }
+};
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (declaration
+    (identifier)
+    (proc_literal
+      (parameters)
+      (block
+        (expression_statement
+          (for_statement
+            (for_item
+              (capture_tuple
+                (identifier)
+                (identifier)
+                (capture_tuple
+                  (identifier)
+                  (identifier)
+                  (pointer_type
+                    (identifier)))
+                (identifier))
+              (identifier))
+            (block)))))))
