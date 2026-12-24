@@ -67,7 +67,7 @@
 ["break" "continue" "defer" "try"] @keyword
 ["with" "using" "export"] @keyword.import
 ["and" "or" "orelse"] @keyword.operator
-["extern" "static" "static.thread" "mut" "noalias" "volatile" "align" "compl" "linksection"] @keyword.modifier
+["extern" "static" "static.thread" "static.group" "mut" "noalias" "volatile" "align" "compl" "linksection"] @keyword.modifier
 
 ; ------------------------------------------------------------ operators
 ["=" "*=" "/=" "%=" "+=" "-=" "<<=" ">>=" "&=" "^=" "|=" "==" "!=" "<" ">" "<=" ">="
