@@ -35,7 +35,7 @@
 (member_expression member: (identifier) @variable.member)
 
 ((identifier) @type.builtin
-  (#match? @type.builtin "^([iu][0-9]+|f(16|32|64|80|128)|isize|usize|int|bool|str|type|Self|void|Never|c_char)$"))
+  (#match? @type.builtin "^([iu][0-9]+|f(16|32|64|80|128)|isize|usize|int|bool|char|str|type|Self|void|Never|c_char)$"))
 ((identifier) @variable.builtin
   (#any-of? @variable.builtin "self" "this"))
 (primitive_type) @type.builtin
